@@ -1,0 +1,57 @@
+import gc
+import tracemalloc
+
+# Function to create objects with reference cycles
+def create_cycles():
+    for i in range(1000):
+        x = {}
+        x[i] = x  # Creates a circular reference
+
+# Function to display current and peak memory usage
+def display_memory(stage):
+    current, peak = tracemalloc.get_traced_memory()
+    print(f"[{stage}] Current memory: {current / 1024:.2f} KB | Peak: {peak / 1024:.2f} KB")
+
+# Start tracking memory allocations
+tracemalloc.start()
+
+# 1. Display initial memory usage and default thresholds
+print("Default GC thresholds:", gc.get_threshold())
+display_memory("Initial")
+
+# 2. Disable automatic GC so cycles stay in memory
+gc.disable()
+create_cycles()
+display_memory("After creating cycles (GC disabled)")
+
+# 3. Enable GC debugging to view collection details
+gc.set_debug(gc.DEBUG_STATS)
+
+# 4. Manually trigger garbage collection and display memory usage
+print("\nRunning manual garbage collection...")
+collected = gc.collect()
+print(f"Manually collected {collected} unreachable objects.")
+
+# 5. Disable GC debugging and re-enable automatic GC
+gc.set_debug(0)
+gc.enable()
+
+display_memory("After manual gc.collect()")
+tracemalloc.stop()
+
+
+'''
+OUTPUT:
+
+Default GC thresholds: (700, 10, 10)
+[Initial] Current memory: 0.00 KB | Peak: 0.00 KB
+[After creating cycles (GC disabled)] Current memory: 234.48 KB | Peak: 234.48 KB
+
+Running manual garbage collection...
+gc: collecting generation 2...
+gc: objects in each generation: 1004 0 5892
+gc: objects in permanent generation: 0
+gc: done, 1000 unreachable, 0 uncollectable, 0.0005s elapsed
+Manually collected 1000 unreachable objects.
+[After manual gc.collect()] Current memory: 0.11 KB | Peak: 234.48 KB
+'''
